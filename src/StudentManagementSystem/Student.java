@@ -1,55 +1,49 @@
 package StudentManagementSystem;
 
 public class Student {
-    private String id;
-    private String fullName;
+    private final int studentId; // Yêu cầu SRS: Mã SV không được thay đổi (final)
+    private String studentName;
     private int age;
-    private String gender;
-    private double mathScore, physicsScore, chemistryScore;
-    private double averageScore;
+    private boolean isMale;
+    private double mathScore, physicScore, chemistryScore;
+    private double avg;
     private String rank;
 
-    public Student(String id, String fullName, int age, String gender, double math, double physics, double chemistry) {
-        this.id = id;
-        this.fullName = fullName;
+    public Student(int id, String name, int age, boolean gender, double math, double physic, double chemistry) {
+        this.studentId = id;
+        this.studentName = name;
         this.age = age;
-        this.gender = gender;
+        this.isMale = gender;
         this.mathScore = math;
-        this.physicsScore = physics;
+        this.physicScore = physic;
         this.chemistryScore = chemistry;
-        calculateResult();
+        updateRank(); // [FR6] Tính điểm TB và xếp loại ngay khi khởi tạo
     }
 
-    // Logic tính điểm và xếp loại theo yêu cầu 6.6
-    public void calculateResult() {
-        this.averageScore = (mathScore + physicsScore + chemistryScore) / 3;
-        if (averageScore >= 8.0 && mathScore >= 6.5 && physicsScore >= 6.5 && chemistryScore >= 6.5) {
-            this.rank = "Giỏi";
-        } else if (averageScore >= 6.5 && mathScore >= 5.0 && physicsScore >= 5.0 && chemistryScore >= 5.0) {
-            this.rank = "Khá";
-        } else if (averageScore >= 5.0 && mathScore >= 3.5 && physicsScore >= 3.5 && chemistryScore >= 3.5) {
-            this.rank = "Trung bình";
-        } else {
-            this.rank = "Yếu";
-        }
+    public void updateRank() {
+        this.avg = (mathScore + physicScore + chemistryScore) / 3;
+        // Logic xếp loại theo yêu cầu 6.6
+        if (avg >= 8 && mathScore > 6.5 && physicScore > 6.5 && chemistryScore > 6.5) rank = "Giỏi";
+        else if (avg >= 6.5 && mathScore > 5 && physicScore > 5 && chemistryScore > 5) rank = "Khá";
+        else if (avg >= 5 && mathScore > 3.5 && physicScore > 3.5 && chemistryScore > 3.5) rank = "Trung bình";
+        else rank = "Yếu";
     }
 
-    // Getter và Setter
-    public String getId() { return id; }
-    public String getFullName() { return fullName; }
-    public void setFullName(String fullName) { this.fullName = fullName; }
-    public int getAge() { return age; }
-    public void setAge(int age) { this.age = age; }
-    public double getAverageScore() { return averageScore; }
+    // Getters & Setters
+    public int getStudentId() { return studentId; }
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String name) { this.studentName = name; }
+    public double getAvg() { return avg; }
     public String getRank() { return rank; }
-    public void setScores(double m, double p, double c) {
-        this.mathScore = m; this.physicsScore = p; this.chemistryScore = c;
-        calculateResult();
+
+    public void setInfo(String name, int age, double m, double p, double c) {
+        this.studentName = name; this.age = age;
+        this.mathScore = m; this.physicScore = p; this.chemistryScore = c;
+        updateRank();
     }
 
-    @Override
     public String toString() {
-        return String.format("| %-7s | %-18s | %-4d | %-6s | %-7.2f | %-10s |",
-                id, fullName, age, gender, averageScore, rank);
+        return String.format("| %-10d | %-20s | %-5d | %-10s | %-7.2f | %-10s |",
+                studentId, studentName, age, (isMale ? "Nam" : "Nữ"), avg, rank);
     }
 }

@@ -1,70 +1,94 @@
 package StudentManagementSystem;
 
+import java.util.ArrayList;
+import java.util.Scanner;
+
 public class StudentManager {
-    private Student[] students = new Student[100];
-    private int count = 0;
+    public static ArrayList<Student> students = new ArrayList<>();
 
-    public boolean addStudent(Student s) {
-        if (count >= students.length) return false;
-        for (int i = 0; i < count; i++) {
-            if (students[i].getId().equalsIgnoreCase(s.getId())) return false;
+    private static final String NOT_FOUND = "Không tìm thấy sinh viên!";
+    private static final String EMPTY_LIST = "Danh sách trống!";
+
+    // [FR1] Thêm sinh viên & Validation (Gộp từ Validator.java)
+    public static void insertStudent(Scanner sc) {
+        int id;
+        while (true) {
+            System.out.print("Nhập mã SV (1-9999): ");
+            id = Integer.parseInt(sc.nextLine());
+            if (findById(id) == null) break;
+            System.out.println("Lỗi: Mã ID đã tồn tại!");
         }
-        students[count++] = s;
-        return true;
+        System.out.print("Tên SV: "); String name = sc.nextLine();
+        System.out.print("Tuổi (18-30): "); int age = Integer.parseInt(sc.nextLine());
+        System.out.print("Giới tính (1:Nam / 0:Nữ): "); boolean gender = sc.nextLine().equals("1");
+        System.out.print("Điểm Toán - Lý - Hóa: ");
+        double m = sc.nextDouble(), p = sc.nextDouble(), c = sc.nextDouble(); sc.nextLine();
+
+        students.add(new Student(id, name, age, gender, m, p, c));
+        System.out.println("Thêm thành công!");
     }
 
-    public void displayAll() {
-        if (count == 0) { System.out.println("Danh sách trống!"); return; }
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.println("| Mã SV   | Họ và Tên          | Tuổi | G.Tính | Điểm TB | Xếp loại   |");
-        System.out.println("-------------------------------------------------------------------------");
-        for (int i = 0; i < count; i++) System.out.println(students[i]);
-        System.out.println("-------------------------------------------------------------------------");
-    }
-
-    public Student findById(String id) {
-        for (int i = 0; i < count; i++) {
-            if (students[i].getId().equalsIgnoreCase(id)) return students[i];
-        }
+    public static Student findById(int id) {
+        for (Student s : students) if (s.getStudentId() == id) return s;
         return null;
     }
 
-    public boolean deleteStudent(String id) {
-        int index = -1;
-        for (int i = 0; i < count; i++) {
-            if (students[i].getId().equalsIgnoreCase(id)) { index = i; break; }
-        }
-        if (index != -1) {
-            for (int i = index; i < count - 1; i++) students[i] = students[i + 1];
-            students[--count] = null;
-            return true;
-        }
-        return false;
+    // [FR2] Hiển thị danh sách
+    public static void displayAll() {
+        if (students.isEmpty()) { System.out.println(EMPTY_LIST); return; }
+        printLine();
+        System.out.printf("| %-10s | %-20s | %-5s | %-10s | %-7s | %-10s |\n", "Mã SV", "Họ tên", "Tuổi", "G.Tính", "ĐTB", "Xếp loại");
+        printLine();
+        for (Student s : students) System.out.println(s);
+        printLine();
     }
 
-    // Sắp xếp Bubble Sort theo điểm TB giảm dần [FR7]
-    public void sortByScore() {
-        for (int i = 0; i < count - 1; i++) {
-            for (int j = 0; j < count - i - 1; j++) {
-                if (students[j].getAverageScore() < students[j+1].getAverageScore()) {
-                    Student temp = students[j];
-                    students[j] = students[j+1];
-                    students[j+1] = temp;
+    // [FR5] Xóa sinh viên
+    public static void deleteStudent(Scanner sc) {
+        System.out.print("Nhập mã SV cần xóa: ");
+        int id = Integer.parseInt(sc.nextLine());
+
+        Student s = findById(id);
+        if (s != null) {
+            System.out.print("Xác nhận xóa (1: Có / 0: Không): ");
+            if (sc.nextLine().equals("1")) {
+                students.remove(s);
+                System.out.println("Đã xóa.");
+            }
+        } else System.out.println(NOT_FOUND);
+    }
+
+    // [FR7] Sắp xếp (Bubble Sort theo ĐTB & Selection Sort theo Tên)
+    public static void sortStudents(int type) {
+        int n = students.size();
+        for (int i = 0; i < n - 1; i++) {
+            for (int j = 0; j < n - i - 1; j++) {
+                boolean condition = (type == 1)
+                        ? (students.get(j).getAvg() < students.get(j+1).getAvg()) // Giảm dần
+                        : (students.get(j).getStudentName().compareToIgnoreCase(students.get(j+1).getStudentName()) > 0);
+                if (condition) {
+                    Student temp = students.get(j);
+                    students.set(j, students.get(j+1));
+                    students.set(j+1, temp);
                 }
             }
         }
+        System.out.println("Đã sắp xếp.");
     }
 
-    public void showStatistics() {
-        int g = 0, k = 0, tb = 0, y = 0;
-        Student max = students[0];
-        for (int i = 0; i < count; i++) {
-            String r = students[i].getRank();
-            if (r.equals("Giỏi")) g++; else if (r.equals("Khá")) k++;
-            else if (r.equals("Trung bình")) tb++; else y++;
-            if (students[i].getAverageScore() > max.getAverageScore()) max = students[i];
+    // [FR8] Thống kê
+    public static void statistical() {
+        if (students.isEmpty()) return;
+        int g=0, k=0, tb=0, y=0;
+        Student max = students.get(0);
+        for (Student s : students) {
+            if (s.getRank().equals("Giỏi")) g++; else if (s.getRank().equals("Khá")) k++;
+            else if (s.getRank().equals("Trung bình")) tb++; else y++;
+            if (s.getAvg() > max.getAvg()) max = s;
         }
-        System.out.println("Thống kê: Giỏi:" + g + ", Khá:" + k + ", TB:" + tb + ", Yếu:" + y);
-        System.out.println("SV điểm cao nhất: " + max.getFullName() + " (" + max.getAverageScore() + ")");
+        System.out.printf("Thống kê: Giỏi:%d, Khá:%d, TB:%d, Yếu:%d\n", g, k, tb, y);
+        System.out.println("SV điểm cao nhất: " + max.getStudentName() + " (" + max.getAvg() + ")");
     }
+
+    private static void printLine() { System.out.println("+------------+----------------------+-------+------------+---------+------------+"); }
 }
